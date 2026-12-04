@@ -1,0 +1,27 @@
+// main.ts — copies POSTS.json to the output dir for the boost-x entry.
+// Run: mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
+// It must finish with no error. The house reads POSTS.json from the output
+// and grades the posts it names; it writes its own posts.counts.json after.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+const botDir: string = process.env.MAKEFUN_BOT_DIR ?? ".";
+const outDir: string = process.env.MAKEFUN_OUTPUT_DIR ?? "out";
+const src: string = join(botDir, "POSTS.json");
+const raw: string = readFileSync(src, "utf8");
+const data: unknown = JSON.parse(raw);
+if (!data || typeof data !== "object" || !Array.isArray((data as { posts?: unknown }).posts)) {
+  throw new Error("POSTS.json must be an object with a posts array");
+}
+const posts: unknown[] = (data as { posts: unknown[] }).posts;
+if (posts.length === 0 || posts.length > 4) {
+  throw new Error("POSTS.json must list 1 to 4 posts");
+}
+for (const p of posts) {
+  if (typeof p !== "string" || !p.startsWith("https://x.com/")) {
+    throw new Error("each post in POSTS.json must be an https://x.com/ address");
+  }
+}
+mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, "POSTS.json"), JSON.stringify(data, null, 2) + "\n", "utf8");
+console.log(`wrote ${posts.length} post(s) to ${join(outDir, "POSTS.json")}`);
