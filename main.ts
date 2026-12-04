@@ -17,10 +17,25 @@ const posts: unknown[] = (data as { posts: unknown[] }).posts;
 if (posts.length === 0 || posts.length > 4) {
   throw new Error("POSTS.json must list 1 to 4 posts");
 }
+const postPattern: RegExp = /^https:\/\/x\.com\/(\w+)\/status\/(\d+)$/;
+const handles: Set<string> = new Set();
+const seen: Set<string> = new Set();
 for (const p of posts) {
-  if (typeof p !== "string" || !p.startsWith("https://x.com/")) {
-    throw new Error("each post in POSTS.json must be an https://x.com/ address");
+  if (typeof p !== "string") {
+    throw new Error("each post in POSTS.json must be an https://x.com/<handle>/status/<id> address");
   }
+  const m: RegExpExecArray | null = postPattern.exec(p);
+  if (!m) {
+    throw new Error("each post in POSTS.json must be an https://x.com/<handle>/status/<id> address");
+  }
+  if (seen.has(p)) {
+    throw new Error("each post in POSTS.json must be listed once");
+  }
+  seen.add(p);
+  handles.add(m[1]);
+}
+if (handles.size !== 1) {
+  throw new Error("all posts in POSTS.json must be from the same X account");
 }
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "POSTS.json"), JSON.stringify(data, null, 2) + "\n", "utf8");
